@@ -21,7 +21,7 @@ def file_hash(path, name='sha1'):
 
 
 
-def generate_keys_gost():
+def generate_keys_fips():
 
     q = generate_prime(2**159, 2**160 - 1)
 
@@ -54,7 +54,7 @@ def file_hash_int(path):
 
 
 
-def sign_file_gost(in_path, sig_path, p, q, a, x):
+def sign_file_fips(in_path, sig_path, p, q, a, x):
     h = file_hash_int(in_path)
 
     if h >= q:
@@ -84,7 +84,7 @@ def sign_file_gost(in_path, sig_path, p, q, a, x):
 
 
 
-def verify_file_gost(in_path, sig_path, p, q, a, y):
+def verify_file_fips(in_path, sig_path, p, q, a, y):
     with open(sig_path, 'rb') as f:
         sig_data = f.read()
 
@@ -136,7 +136,7 @@ def verify_file_gost(in_path, sig_path, p, q, a, y):
 def main():
     print("FIPS 186 (DSA)")
     
-    p, q, a, x, y = generate_keys_gost()
+    p, q, a, x, y = generate_keys_fips()
     print(f"\np = {p}")
     print(f"q = {q}")
     print(f"a = {a}")
@@ -168,14 +168,14 @@ def main():
         if choice == '1':
             sig_filename = input("Имя файла подписи: ").strip()
             sig_path = os.path.join(FILES_DIR, sig_filename)
-            sign_file_gost(in_path, sig_path, p, q, a, x)
+            sign_file_fips(in_path, sig_path, p, q, a, x)
         elif choice == '2':
             sig_filename = input("Имя файла подписи: ").strip()
             sig_path = os.path.join(FILES_DIR, sig_filename)
             if not os.path.exists(sig_path):
                 print("Файл подписи не найден.")
                 continue
-            ok = verify_file_gost(in_path, sig_path, p, q, a, y)
+            ok = verify_file_fips(in_path, sig_path, p, q, a, y)
             print("ПОДПИСЬ ВЕРНА" if ok else "ПОДПИСЬ НЕВЕРНА")
 
 
