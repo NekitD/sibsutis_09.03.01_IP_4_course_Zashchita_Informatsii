@@ -67,7 +67,7 @@ class Poker:
 
     def __init__(self, root):
         self.root = root
-        root.title("Ментальный покер — Техасский холдем")
+        root.title("Техасский холдем")
         root.geometry("1400x900")
 
 
@@ -142,7 +142,7 @@ class Poker:
         self.event_label.pack(fill=tk.X)
 
     ###5
-        log_frame = tk.LabelFrame(root, text="Полный лог", padx=5, pady=5)
+        log_frame = tk.LabelFrame(root, text="Лог", padx=5, pady=5)
         log_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
         self.log_area = scrolledtext.ScrolledText(log_frame, height=12, font=("Courier", 9))
         self.log_area.pack(fill=tk.BOTH, expand=True)

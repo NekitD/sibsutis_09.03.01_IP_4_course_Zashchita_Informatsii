@@ -79,10 +79,10 @@ class Player:
 
 
     def encrypt(self, val):
-        return pow(val, self.C, self.P)
+        return pow_mod(val, self.C, self.P)
 
     def decrypt(self, val):
-        return pow(val, self.D, self.P)
+        return pow_mod(val, self.D, self.P)
 
 
 class MentalPokerGame:
@@ -124,13 +124,18 @@ class MentalPokerGame:
         used = set()
         for card in self.deck:
             while True:
-                num = random.randint(2, P - 1) #сопоставляем картам числа
+                num = random.randint(2, P - 1)
                 if num not in used:
                     used.add(num)
                     self.card_to_num[card] = num
                     break
 
         self.num_to_card = {v: k for k, v in self.card_to_num.items()} #обратный
+        
+        mapping_lines = [f"  {card} → {num}" for card, num in self.card_to_num.items()]
+        mapping_text = "Соответствие карт и чисел:\n" + "\n".join(mapping_lines)
+
+        self.add_event("deck_mapping", mapping_text, mapping=dict(self.card_to_num), )
 
         self.add_event("deck_created", f"Создана колода из {len(self.deck)} карт, каждой сопоставлено " f"уникальное число.", deck_size=len(self.deck))
 
@@ -160,7 +165,7 @@ class MentalPokerGame:
         deck_state = current[:]
         self.add_event("deal_start", ".РАЗДАЧА КАРТ ИГРОКАМ.")
 
-        #по 1 карте каждому игроку за круг
+
         for i in range(2):
             self.add_event("round", f"___Круг {i+1} раздачи___")
 
@@ -172,7 +177,7 @@ class MentalPokerGame:
                 val = c_card
                 order = []
                 for p in self.players:
-                    if p is not pl: #все кроме тянущего
+                    if p is not pl:
                         order.append(p)
                 order.append(pl)
 
@@ -200,7 +205,7 @@ class MentalPokerGame:
             self.add_event("card_drawn", f"Берем общую карту #{idx+1}: card = {c_card}.", player="стол", cipher=c_card, deck_after=deck_state[:])
 
             val = c_card
-            for layer in self.players: #также снимаем слои
+            for layer in self.players:
                 prev = val
                 val = layer.decrypt(val)
                 self.add_event("layer_removed", f"  {layer.name}: {prev}^{layer.D} % P = {val}.", player=layer.name, before=prev, after=val, D=layer.D)
