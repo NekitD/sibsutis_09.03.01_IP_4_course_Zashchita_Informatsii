@@ -86,15 +86,15 @@ def main():
     ap.add_argument("--port", type=int, default=5555)
     a = ap.parse_args()
     while True:
-        cmd = input("\n1 - регистрация, 2 - вход, 0 - выход: ").strip()
-        if cmd == "0":
+        cmd = int(input("\n1 - регистрация, 2 - вход, 0 - выход: "))
+        if cmd == 0:
             break
-        if cmd not in ("1", "2"):
+        if cmd not in (1, 2):
             continue
         login = input("Логин: ").strip()
         password = getpass.getpass("Пароль: ")
         try:
-            if cmd == "1":
+            if cmd == 1:
                 register(a.host, a.port, login, password)
             else:
                 auth(a.host, a.port, login, password)
