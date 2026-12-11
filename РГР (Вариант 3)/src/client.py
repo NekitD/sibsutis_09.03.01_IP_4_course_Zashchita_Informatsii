@@ -1,0 +1,92 @@
+
+# Закрытый ключ s вычисляется из пароля при каждом запуске и не сохраняется.
+# На сервер уходят только открытый ключ v = s^2 mod n (при регистрации)
+# и пары (x, y) в ходе раундов — по ним s восстановить невозможно.
+
+import argparse
+import getpass
+import socket
+
+from common import Channel, secret, hex, random_unit, short, unhex, pow_mod
+
+
+def connect(host, port):
+    ch = Channel(socket.create_connection((host, port), timeout=30))
+    params = ch.recv()
+    n, rounds = unhex(params["n"]), params["rounds"]
+    print(f"Получены параметры сервера: n={short(n)}, раундов t={rounds}")
+    return ch, n, rounds
+
+
+def register(host, port, login, password) -> bool:
+    ch, n, _ = connect(host, port)
+    try:
+        s = secret(login, password, n) # закрытый ключ
+        v = pow_mod(s, 2, n) # открытый ключ
+        print(f"Открытый ключ v = s^2 mod n = {short(v)}")
+        ch.send(type="register", login=login, v=hex(v))
+        res = ch.recv()
+        print("Регистрация успешна" if res["ok"] else f"Ошибка: {res['reason']}")
+        return res["ok"]
+    finally:
+        ch.close()
+
+
+def authenticate(host, port, login, password) -> bool:
+    ch, n, rounds = connect(host, port)
+    try:
+        s = secret(login, password, n)
+        ch.send(type="login", login=login)
+        res = ch.recv()
+        if res["type"] == "result": # сервер отказал сразу
+            print(f"Отказ: {res['reason']}")
+            return False
+
+        for i in range(1, rounds + 1):
+            r = random_unit(n) # одноразовый секрет раунда
+            x = pow_mod(r, 2, n)
+            print(f"\nРаунд {i}/{rounds}\n  r (секретно) = {short(r)}"
+                  f"\n  x = r^2 mod n  = {short(x)}  ->")
+            ch.send(type="commit", x=hex(x))
+
+            e = ch.recv()["e"]
+            print(f"  <- вызов e = {e}")
+            # e = 0: раскрываем r;  e = 1: r домножается на s, что доказывает знание s
+            y = r * pow_mod(s, e, n) % n
+            print(f"  y = r*s^{e} mod n = {short(y)}  ->")
+            ch.send(type="response", y=hex(y))
+
+            msg = ch.recv()
+            if msg["type"] == "result": # сервер прервал протокол
+                print(f"  <- раунд провален. Отказ: {msg['reason']}")
+                return False
+            print("  <- раунд пройден")
+
+        final = ch.recv()
+        print("\nАВТОРИЗАЦИЯ УСПЕШНА" if final["ok"] else f"\nОтказ: {final['reason']}")
+        return final["ok"]
+    finally:
+        ch.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Клиент Фиата-Шамира")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=5555)
+    a = ap.parse_args()
+    while True:
+        cmd = input("\n1 - регистрация, 2 - вход, 0 - выход: ").strip()
+        if cmd == "0":
+            break
+        if cmd not in ("1", "2"):
+            continue
+        login = input("Логин: ").strip()
+        password = getpass.getpass("Пароль: ")
+        try:
+            (register if cmd == "1" else authenticate)(a.host, a.port, login, password)
+        except (OSError, ConnectionError) as e:
+            print(f"Ошибка соединения: {e}")
+
+
+if __name__ == "__main__":
+    main()
