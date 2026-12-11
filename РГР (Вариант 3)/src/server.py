@@ -103,7 +103,6 @@ class Handler(socketserver.BaseRequestHandler):
         v = unhex(msg["v"])
         if not LOGIN_RE.match(login):
             return ch.send(type="result", ok=False, reason="недопустимый логин")
-        # v = s^2 должно быть обратимым элементом кольца Z_n
         if not (1 < v < n) or euclid_gcd(v, n)[0] != 1:
             return ch.send(type="result", ok=False, reason="некорректный открытый ключ")
         if add_user(login, v):
@@ -141,9 +140,9 @@ class Handler(socketserver.BaseRequestHandler):
             # Цикл, Шаг 4: если y = 0, то B отвергает доказательство
             if not (0 < y < n):
                 return self.fail(ch, addr, i, "некорректный ответ y")
-            # иначе B проверяет, что y^2 = x * v^e mod N 
+            # иначе B проверяет, что y^2 = x * v^e (mod N) 
             left = pow_mod(y, 2, n) # y^2
-            right = x * pow_mod(v, e, n) % n # x * v^e mod N 
+            right = x * pow_mod(v, e, n) % n # x * v^e
             log(addr, f"раунд {i}: y^2={short(left)}  x*v^e={short(right)}")
             if left != right:
                 return self.fail(ch, addr, i, "проверка y^2 ≡ x*v^e не прошла")

@@ -65,7 +65,7 @@ def auth(host, port, login, password):
             ch.send(type="response", y=hex(y))
 
             # Цикл, Шаг 4: если y = 0, то B отвергает доказательство
-            # иначе B проверяет, что y^2 = x * v^e mod N 
+            # иначе B проверяет, что y^2 = x * v^e (mod N) 
             # если да - следующий раунд.
             msg = ch.recv()
             if msg["type"] == "result": # сервер прервал протокол

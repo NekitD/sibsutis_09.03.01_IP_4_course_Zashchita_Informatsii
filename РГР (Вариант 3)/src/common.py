@@ -62,7 +62,7 @@ def gen_prime(bits): # Случайное простое вида 4k+3 зада�
             return c
 
 
-def random_unit(n): # Случайное число из Z*_n (взаимно простое с n).  
+def random_unit(n): # Случайное число (взаимно простое с n).  
     while True:
         r = secrets.randbelow(n - 2) + 2
         if euclid_gcd(r, n)[0] == 1:
@@ -89,7 +89,6 @@ def secret(login, password, n):
 
 def hex(x):
     return format(x, "x")
-
 
 def unhex(s):
     return int(s, 16)
