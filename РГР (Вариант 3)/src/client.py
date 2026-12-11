@@ -18,7 +18,7 @@ def connect(host, port):
     return ch, n, rounds
 
 
-def register(host, port, login, password) -> bool:
+def register(host, port, login, password):
     ch, n, _ = connect(host, port)
     try:
         s = secret(login, password, n) # закрытый ключ
@@ -32,7 +32,7 @@ def register(host, port, login, password) -> bool:
         ch.close()
 
 
-def authenticate(host, port, login, password) -> bool:
+def auth(host, port, login, password):
     ch, n, rounds = connect(host, port)
     try:
         s = secret(login, password, n)
@@ -83,7 +83,10 @@ def main():
         login = input("Логин: ").strip()
         password = getpass.getpass("Пароль: ")
         try:
-            (register if cmd == "1" else authenticate)(a.host, a.port, login, password)
+            if cmd == "1":
+                register(a.host, a.port, login, password)
+            else:
+                auth(a.host, a.port, login, password)
         except (OSError, ConnectionError) as e:
             print(f"Ошибка соединения: {e}")
 

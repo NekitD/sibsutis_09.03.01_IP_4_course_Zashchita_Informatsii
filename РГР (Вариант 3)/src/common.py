@@ -55,21 +55,21 @@ def euclid_gcd(a, b):
 
 #--------------------------------------------------------------------------
 
-def gen_prime(bits: int): # Случайное простое вида 4k+3 заданной длины.
+def gen_prime(bits): # Случайное простое вида 4k+3 заданной длины.
     while True:
         c = secrets.randbits(bits) | (3 << (bits - 2)) | 3
         if test_ferma(c):
             return c
 
 
-def random_unit(n: int): # Случайное число из Z*_n (взаимно простое с n).  
+def random_unit(n): # Случайное число из Z*_n (взаимно простое с n).  
     while True:
         r = secrets.randbelow(n - 2) + 2
         if euclid_gcd(r, n)[0] == 1:
             return r
 
 
-def secret(login: str, password: str, n: int):
+def secret(login, password, n):
     # Закрытый ключ s вычисляется из пароля и нигде не хранится.
     # PBKDF2 замедляет перебор пароля; логин и n выступают солью, поэтому
     # у разных пользователей и разных серверов ключи различаются.
@@ -87,14 +87,14 @@ def secret(login: str, password: str, n: int):
 
 # ---------- Сетевой обмен: JSON-сообщения, по одному в строке ----------
 
-def hex(x: int):
+def hex(x):
     return format(x, "x")
 
 
-def unhex(s: str):
+def unhex(s):
     return int(s, 16)
 
-def short(x: int): # Сокращённая запись большого числа для вывода на экран.
+def short(x): # Сокращённая запись большого числа для вывода на экран.
     h = hex(x)
     return h if len(h) <= 20 else f"{h[:8]}…{h[-8:]} [{x.bit_length()} бит]"
 
