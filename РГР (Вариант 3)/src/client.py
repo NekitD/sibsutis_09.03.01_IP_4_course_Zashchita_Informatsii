@@ -21,9 +21,12 @@ def connect(host, port):
 def register(host, port, login, password):
     ch, n, _ = connect(host, port)
     try:
-        s = secret(login, password, n) # закрытый ключ
-        v = pow_mod(s, 2, n) # открытый ключ
+        # Подготовка, Шаг 2: A выбирает число s, взаимно простое с N, где s ∈ [1, N-1]
+        s = secret(login, password, n) 
+        # Подготовка, Шаг 3: A вычисляет число v = s^2 mod N
+        v = pow_mod(s, 2, n)
         print(f"Открытый ключ v = s^2 mod n = {short(v)}")
+        # и отправляет его T в качестве открытого ключа.
         ch.send(type="register", login=login, v=hex(v))
         res = ch.recv()
         print("Регистрация успешна" if res["ok"] else f"Ошибка: {res['reason']}")
@@ -43,19 +46,27 @@ def auth(host, port, login, password):
             return False
 
         for i in range(1, rounds + 1):
-            r = random_unit(n) # одноразовый секрет раунда
+            # Цикл, Шаг 1: A выбирает случайное r, r ∈ [1, N-1]
+            r = random_unit(n) 
+            # и отсылает x = r^2 mod N (доказательство)
             x = pow_mod(r, 2, n)
             print(f"\nРаунд {i}/{rounds}\n  r (секретно) = {short(r)}"
                   f"\n  x = r^2 mod n  = {short(x)}  ->")
             ch.send(type="commit", x=hex(x))
 
+            # Цикл, Шаг 2: B случайно выбирает бит e (0 или 1) и отсылает A (вызов)
             e = ch.recv()["e"]
             print(f"  <- вызов e = {e}")
-            # e = 0: раскрываем r;  e = 1: r домножается на s, что доказывает знание s
+            # Цикл, Шаг 3: A вычисляет y = r * s^2 mod N 
+            # Если e = 0, то y = r, иначе y = r * s mod N
             y = r * pow_mod(s, e, n) % n
             print(f"  y = r*s^{e} mod n = {short(y)}  ->")
+            # и отсылает B
             ch.send(type="response", y=hex(y))
 
+            # Цикл, Шаг 4: если y = 0, то B отвергает доказательство
+            # иначе B проверяет, что y^2 = x * v^e mod N 
+            # если да - следующий раунд.
             msg = ch.recv()
             if msg["type"] == "result": # сервер прервал протокол
                 print(f"  <- раунд провален. Отказ: {msg['reason']}")

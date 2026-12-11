@@ -18,7 +18,7 @@ import secrets
 import socketserver
 import threading
 
-from common import Channel, gen_prime, hex, short, unhex, euclid_gcd
+from common import Channel, gen_prime, hex, short, unhex, euclid_gcd, pow_mod
 
 DATA_DIR = ".\\data"
 PARAMS_FILE = DATA_DIR + "\\" + "params.json"
@@ -33,7 +33,7 @@ def log(addr, text):
     with print_lock:
         print(f"[{addr[0]}:{addr[1]}] {text}", flush=True)
 
-
+# Подготовка, Шаг 1: Доверенный центр Т выбирает и публикует модуль (открытый параметр N)
 def load_params(bits: int):
     # Параметры системы: модуль n создаётся один раз и переиспользуется.
     if os.path.exists(PARAMS_FILE):
@@ -122,21 +122,32 @@ class Handler(socketserver.BaseRequestHandler):
         log(addr, f"вход '{login}': v={short(v)}, начинаем {rounds} раундов")
 
         for i in range(1, rounds + 1):
+            # Цикл, Шаг 1: A выбирает случайное r, r ∈ [1, N-1]
+            # и отсылает x = r^2 mod N (доказательство)
             x = unhex(ch.recv()["x"])
             if not (1 < x < n) or euclid_gcd(x, n)[0] != 1:
                 return self.fail(ch, addr, i, "некорректное свидетельство x")
-            e = secrets.randbelow(2)  # случайный вызов
+            # Цикл, Шаг 2: B случайно выбирает бит e (0 или 1) 
+            e = secrets.randbelow(2)
             log(addr, f"раунд {i}: получено x={short(x)}; вызов e={e}")
+            # и отсылает A (вызов)
             ch.send(type="challenge", e=e)
 
+            # Цикл, Шаг 3: A вычисляет y = r * s^2 mod N 
+            # Если e = 0, то y = r, иначе y = r * s mod N
+            # и отсылает B
             y = unhex(ch.recv()["y"])
+
+            # Цикл, Шаг 4: если y = 0, то B отвергает доказательство
             if not (0 < y < n):
                 return self.fail(ch, addr, i, "некорректный ответ y")
-            left = pow(y, 2, n)
-            right = x * pow(v, e, n) % n
-            log(addr, f"раунд {i}: y^2={short(left)}  x·v^e={short(right)}")
+            # иначе B проверяет, что y^2 = x * v^e mod N 
+            left = pow_mod(y, 2, n) # y^2
+            right = x * pow_mod(v, e, n) % n # x * v^e mod N 
+            log(addr, f"раунд {i}: y^2={short(left)}  x*v^e={short(right)}")
             if left != right:
-                return self.fail(ch, addr, i, "проверка y^2 ≡ x·v^e не прошла")
+                return self.fail(ch, addr, i, "проверка y^2 ≡ x*v^e не прошла")
+            # если да - следующий раунд.
             ch.send(type="round_result", ok=True)
 
         log(addr, f"'{login}' АВТОРИЗОВАН (вероятность обмана ≤ 2^-{rounds})")
